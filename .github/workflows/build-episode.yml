@@ -1,0 +1,35 @@
+name: Build Part 1 video
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Check visual assets
+        run: |
+          missing=0
+          for i in $(seq -w 1 12); do
+            f="assets/shots/shot_${i}.jpg"
+            if [ ! -f "$f" ]; then echo "Missing $f"; missing=1; fi
+          done
+          if [ "$missing" -eq 1 ]; then
+            echo "Upload 12 images to assets/shots/ from the GitHub Android app, then run this workflow again."
+            exit 1
+          fi
+      - name: Assemble cinematic episode
+        run: python3 production/build_video.py
+      - name: Upload rendered video
+        uses: actions/upload-artifact@v4
+        with:
+          name: kamra-number-13-part-1
+          path: exports/kamra_number_13_part_01.mp4
+          retention-days: 7
